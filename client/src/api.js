@@ -33,7 +33,7 @@ export const api = {
   saveStudyFlow: (id, data) => put(`${BASE}/studies/${id}/flow`, data),
 
   // Participants
-  createParticipant:   (study_id) => post(`${BASE}/participants`, { study_id }),
+  createParticipant:   (study_id, name, email) => post(`${BASE}/participants`, { study_id, name, email }),
   completeParticipant: (id)       => patch(`${BASE}/participants/${id}/complete`, {}),
   excludeParticipant:  (id, excl) => patch(`${BASE}/participants/${id}/exclude`, { excluded: excl }),
   getParticipants:     (studyId)  => fetch(`${BASE}/studies/${studyId}/participants`).then(json),

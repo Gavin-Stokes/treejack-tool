@@ -44,9 +44,12 @@ function insertNodesAndTasks(db, studyId, nodes, tasks) {
   }
   for (const task of tasks) {
     const correctNodeId = task.correctNodeTempId ? nodeIdMap[task.correctNodeTempId] : null;
+    const correctDests  = JSON.stringify(
+      (task.correctDestinations ?? []).map(tid => nodeIdMap[tid]).filter(Boolean)
+    );
     run(db,
-      'INSERT INTO tasks (study_id, question, order_index, correct_node_id) VALUES (?, ?, ?, ?)',
-      [studyId, task.question, task.order_index ?? 0, correctNodeId]
+      'INSERT INTO tasks (study_id, question, order_index, correct_node_id, correct_destinations) VALUES (?, ?, ?, ?, ?)',
+      [studyId, task.question, task.order_index ?? 0, correctNodeId, correctDests]
     );
   }
   return nodeIdMap;

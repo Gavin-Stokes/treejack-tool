@@ -12,15 +12,17 @@ function detectDeviceType(userAgent) {
 
 router.post('/', async (req, res) => {
   try {
-    const { study_id } = req.body;
+    const { study_id, name, email } = req.body;
     if (!study_id) return res.status(400).json({ error: 'study_id is required' });
     const db    = await getDb();
     const study = queryOne(db, 'SELECT id FROM studies WHERE id = ?', [study_id]);
     if (!study) return res.status(404).json({ error: 'Study not found' });
-    const deviceType = detectDeviceType(req.headers['user-agent']);
-    const result     = run(db,
-      'INSERT INTO participants (study_id, device_type) VALUES (?, ?)',
-      [study_id, deviceType]
+    const deviceType      = detectDeviceType(req.headers['user-agent']);
+    const participantName  = (name  && String(name).trim())  ? String(name).trim()  : 'Not Provided';
+    const participantEmail = (email && String(email).trim()) ? String(email).trim() : 'Not Provided';
+    const result = run(db,
+      'INSERT INTO participants (study_id, device_type, name, email) VALUES (?, ?, ?, ?)',
+      [study_id, deviceType, participantName, participantEmail]
     );
     const participant = queryOne(db, 'SELECT * FROM participants WHERE id = ?', [result.lastInsertRowid]);
     res.status(201).json(participant);

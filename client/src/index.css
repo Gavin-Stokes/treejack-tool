@@ -1,3 +1,21 @@
+@import './gov-design-system.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Treejack-specific global overrides */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Focus ring — GOV.IE pattern */
+:focus-visible {
+  outline: 3px solid #FFBF47;
+  outline-offset: 2px;
+}
+
+/* Remove default focus ring where focus-visible is handled */
+:focus:not(:focus-visible) {
+  outline: none;
+}

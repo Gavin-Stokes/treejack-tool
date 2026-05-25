@@ -148,9 +148,14 @@ async function getDb() {
 
   // Migrations for columns added after initial schema
   const migrations = [
+    // participants
     'ALTER TABLE participants ADD COLUMN excluded INTEGER DEFAULT 0',
     'ALTER TABLE participants ADD COLUMN device_type TEXT',
     'ALTER TABLE participants ADD COLUMN location TEXT',
+    "ALTER TABLE participants ADD COLUMN name TEXT DEFAULT 'Not Provided'",
+    "ALTER TABLE participants ADD COLUMN email TEXT DEFAULT 'Not Provided'",
+    // tasks
+    "ALTER TABLE tasks ADD COLUMN correct_destinations TEXT DEFAULT '[]'",
   ];
   for (const migration of migrations) {
     try { _db.run(migration); } catch (_) { /* column already exists */ }

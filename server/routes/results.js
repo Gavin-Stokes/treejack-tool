@@ -6,6 +6,7 @@
 const express          = require('express');
 const router           = express.Router();
 const { getDb, queryOne, query } = require('../database');
+const { getAncestorIds } = require('../scoring');
 
 // ── Results Overview ──────────────────────────────────────────────────────────
 
@@ -219,99 +220,126 @@ router.get('/studies/:id/results/task/:taskId/analysis', async (req, res) => {
 
 /**
  * GET /api/studies/:id/results/task/:taskId/first-clicks
- * First click analysis by path
+ * First click analysis — whether the first node clicked was on the correct path
  */
 router.get('/studies/:id/results/task/:taskId/first-clicks', async (req, res) => {
   try {
     const db = await getDb();
     const task = queryOne(db, 'SELECT * FROM tasks WHERE id = ? AND study_id = ?', [req.params.taskId, req.params.id]);
     if (!task) return res.status(404).json({ error: 'Task not found' });
-    
+
     const nodes = query(db, 'SELECT * FROM tree_nodes WHERE study_id = ?', [req.params.id]);
     const nodeMap = {};
     nodes.forEach(n => { nodeMap[n.id] = n; });
-    
+
+    // All ancestors of the correct node (including the correct node itself) = "correct path"
+    const correctAncestorSet = new Set([
+      ...getAncestorIds(nodeMap, task.correct_node_id).map(Number),
+      Number(task.correct_node_id),
+    ]);
+
+    // Build breadcrumb labels from root down to a given node
+    function nodePath(nodeId) {
+      const steps = [];
+      let cur = nodeMap[nodeId];
+      while (cur) {
+        steps.unshift(cur.label);
+        cur = cur.parent_id ? nodeMap[cur.parent_id] : null;
+      }
+      return steps;
+    }
+
     const responses = query(db, `
       SELECT re.first_click_node_id FROM responses_extended re
       JOIN responses r ON r.id = re.response_id
       WHERE r.task_id = ?
     `, [req.params.taskId]);
-    
-    // Group by first click node
+
+    // All path_taken arrays — used to count visits per node
+    const allPaths = query(db, 'SELECT path_taken FROM responses WHERE task_id = ?', [req.params.taskId])
+      .map(r => JSON.parse(r.path_taken || '[]').map(Number));
+
+    // Group by first-click node
     const firstClickMap = {};
     responses.forEach(resp => {
       const nodeId = resp.first_click_node_id;
-      if (!firstClickMap[nodeId]) {
-        firstClickMap[nodeId] = { node_id: nodeId, count: 0 };
-      }
+      if (!firstClickMap[nodeId]) firstClickMap[nodeId] = { node_id: nodeId, count: 0 };
       firstClickMap[nodeId].count++;
     });
-    
+
     const results = Object.values(firstClickMap).map(item => {
-      const isCorrect = item.node_id === task.correct_node_id;
-      const clickedDuringTask = query(db, `
-        SELECT COUNT(*) as count FROM responses r
-        WHERE r.task_id = ? AND r.selected_node_id = ?
-      `, [req.params.taskId, item.node_id])[0]?.count || 0;
-      
+      const visitedCount = allPaths.filter(p => p.includes(Number(item.node_id))).length;
       return {
         first_click_node_id: item.node_id,
-        correct_first_click: isCorrect ? 'Yes' : 'No',
+        path: nodePath(item.node_id),
+        correct_first_click: correctAncestorSet.has(Number(item.node_id)) ? 'Yes' : 'No',
         clicked_first_count: item.count,
         clicked_first_percent: responses.length > 0 ? Math.round((item.count / responses.length) * 100) : 0,
-        clicked_during_task_percent: responses.length > 0 ? Math.round((clickedDuringTask / responses.length) * 100) : 0
+        clicked_during_task_count: visitedCount,
+        clicked_during_task_percent: responses.length > 0 ? Math.round((visitedCount / responses.length) * 100) : 0,
       };
     });
-    
+
     res.json(results);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 /**
  * GET /api/studies/:id/results/task/:taskId/paths
- * Participant paths analysis
+ * Participant paths — each step colour-coded correct/incorrect vs the correct path
  */
 router.get('/studies/:id/results/task/:taskId/paths', async (req, res) => {
   try {
     const db = await getDb();
     const task = queryOne(db, 'SELECT * FROM tasks WHERE id = ? AND study_id = ?', [req.params.taskId, req.params.id]);
     if (!task) return res.status(404).json({ error: 'Task not found' });
-    
+
     const nodes = query(db, 'SELECT * FROM tree_nodes WHERE study_id = ?', [req.params.id]);
     const nodeMap = {};
     nodes.forEach(n => { nodeMap[n.id] = n; });
-    
+
+    // Correct path = ancestors of correct node + the correct node itself
+    const correctPathSet = new Set([
+      ...getAncestorIds(nodeMap, task.correct_node_id).map(Number),
+      Number(task.correct_node_id),
+    ]);
+
     const responses = query(db, `
       SELECT re.is_direct_success, re.is_indirect_success, re.is_failure, r.path_taken
       FROM responses_extended re
       JOIN responses r ON r.id = re.response_id
       WHERE r.task_id = ?
     `, [req.params.taskId]);
-    
-    // Group unique paths with their result types
+
+    // Group by node-ID sequence + result (same IDs, different result = different row)
     const pathMap = {};
     responses.forEach(resp => {
-      const path = JSON.parse(resp.path_taken || '[]');
-      const pathLabels = path.map(id => nodeMap[id]?.label || '?').filter(Boolean);
-      const pathKey = pathLabels.join(' > ');
-      
+      const path = JSON.parse(resp.path_taken || '[]').map(Number);
       let resultType = 'failure';
-      if (resp.is_direct_success) resultType = 'direct_success';
+      if (resp.is_direct_success)   resultType = 'direct_success';
       else if (resp.is_indirect_success) resultType = 'indirect_success';
-      
+
+      const pathKey = path.join(',') + '|' + resultType;
       if (!pathMap[pathKey]) {
-        pathMap[pathKey] = { path: pathLabels, result_type: resultType, count: 0 };
+        pathMap[pathKey] = {
+          steps: path.map(id => ({
+            label: nodeMap[id]?.label || '?',
+            on_correct_path: correctPathSet.has(id),
+          })),
+          result: resultType,
+          count: 0,
+        };
       }
       pathMap[pathKey].count++;
     });
-    
+
     const results = Object.values(pathMap).map(item => ({
-      path: item.path,
-      result: item.result_type,
+      steps: item.steps,
+      result: item.result,
       participant_count: item.count,
-      participant_percent: responses.length > 0 ? Math.round((item.count / responses.length) * 100) : 0
+      participant_percent: responses.length > 0 ? Math.round((item.count / responses.length) * 100) : 0,
     }));
-    
+
     res.json(results);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });

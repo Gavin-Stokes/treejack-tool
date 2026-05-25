@@ -1,6 +1,61 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
-  theme: { extend: {} },
+  theme: {
+    extend: {
+      fontFamily: {
+        gov: ['Lato', 'sans-serif'],
+      },
+      colors: {
+        gov: {
+          'green-900': '#004D44',
+          'green-800': '#008660',
+          'green-750': '#00875F',
+          'green-700': '#028072',
+          'green-500': '#4DA373',
+          'green-400': '#95D1B0',
+          'green-150': '#BFE7E4',
+          'green-50':  '#EAF4F5',
+          'neutral-900': '#0B0C0C',
+          'neutral-850': '#263238',
+          'neutral-700': '#455A64',
+          'neutral-550': '#505A5F',
+          'neutral-500': '#888888',
+          'neutral-300': '#CCCCCC',
+          'neutral-200': '#E0E0E0',
+          'neutral-100': '#F0F0F0',
+          'neutral-25':  '#F2F2F2',
+          'page':        '#F2F2F2',
+          'card':        '#EAF4F5',
+          'header':      '#008660',
+          'hero':        '#004D44',
+          'action':      '#00875F',
+          'focus':       '#FFBF47',
+          'success':     '#19B729',
+        },
+      },
+      borderRadius: {
+        'gov-btn':  '4px',
+        'gov-card': '8px',
+        'gov-lg':   '10px',
+        'gov-pill': '24px',
+      },
+      boxShadow: {
+        'gov-card':    '0px 4px 4px 0px rgba(0,0,0,0.25)',
+        'gov-ambient': '0px 2px 8px 0px rgba(0,0,0,0.05)',
+        'gov-chat':    '0px 4px 14px 0px rgba(0,0,0,0.25)',
+      },
+      fontSize: {
+        'gov-hero':     ['2rem',    { lineHeight: '1.1',  fontWeight: '700' }],
+        'gov-h1':       ['1.75rem', { lineHeight: '1.25', fontWeight: '700' }],
+        'gov-h2':       ['1.5rem',  { lineHeight: '1.25', fontWeight: '700' }],
+        'gov-h3':       ['1.25rem', { lineHeight: '1.25', fontWeight: '700' }],
+        'gov-h4':       ['1.125rem',{ lineHeight: '1.5',  fontWeight: '400' }],
+        'gov-body':     ['1rem',    { lineHeight: '1.5',  fontWeight: '400' }],
+        'gov-small':    ['0.875rem',{ lineHeight: '1.5',  fontWeight: '400' }],
+        'gov-caption':  ['0.75rem', { lineHeight: '1.5',  fontWeight: '400' }],
+      },
+    },
+  },
   plugins: [],
 };
