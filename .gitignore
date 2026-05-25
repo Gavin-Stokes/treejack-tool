@@ -1,0 +1,25 @@
+# Dependencies — never commit these, they're installed via npm install
+node_modules/
+
+# Database — contains real participant data, regenerated locally
+server/treejack.db
+
+# Built client — regenerated with npm run build
+client/dist/
+
+# Logs
+logs/
+server/logs/
+*.log
+
+# Environment / secrets
+.env
+.env.local
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editor folders
+.vscode/
+.idea/
